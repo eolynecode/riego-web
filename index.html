@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Telemetría de riego</title>
+<meta name="description" content="Humedad del suelo y calendario de riego por cuartel.">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#191919" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-title" content="Riego">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="iconos/icono-192.png">
+<link rel="apple-touch-icon" href="iconos/icono-192.png">
+<link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+<header class="barra">
+  <a class="marca" href="#/">Telemetría de riego</a>
+  <nav aria-label="Principal">
+    <a href="#/">Cuarteles</a>
+    <a href="#/calendario">Calendario</a>
+    <a href="#/sensores">Sensores</a>
+    <a href="#/ajustes">Ajustes</a>
+  </nav>
+</header>
+<p class="aviso"><span id="red" hidden>Sin conexión. </span>Prototipo con datos simulados: no usar para decidir riegos reales.</p>
+<main id="vista" tabindex="-1"></main>
+<div id="mensaje" role="status" aria-live="polite"></div>
+<noscript>Esta aplicación necesita JavaScript.</noscript>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

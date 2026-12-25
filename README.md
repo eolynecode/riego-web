@@ -1,2 +1,39 @@
-# riego-web
-Prototipo de telemetría de riego con datos simulados
+# Telemetría de riego
+
+Prototipo de web app (PWA) para ver la humedad del suelo por cuartel y programar riegos.
+**Todos los datos son simulados.** Los parámetros de suelo y cultivo son valores de ejemplo: un agrónomo debe validarlos.
+
+## Uso
+
+    npm start     # http://127.0.0.1:5510
+    npm test
+
+No tiene dependencias ni paso de compilación. Para instalarla en un teléfono debe publicarse con HTTPS.
+
+## Estructura
+
+| Archivo | Qué hace |
+|---|---|
+| `js/riego.js` | Cálculo de riego: agua útil, estado, horas, m³ y calendario |
+| `js/datos.js` | Única puerta de datos. Aquí se conecta el servidor real |
+| `js/simulador.js` | Campo simulado. Se elimina con sensores reales |
+| `js/app.js` | Pantallas |
+| `js/grafico.js` | Gráficos |
+| `sw.js` | Funcionamiento sin conexión |
+
+## Cálculo
+
+- Agua útil (mm) = (capacidad de campo − marchitez) / 100 × profundidad de raíces × fracción de suelo mojado
+- Mínimo = 100 % − agotamiento permitido
+- Consumo diario = ETo × Kc
+- Días hasta regar = agua sobre el mínimo / consumo diario
+- Horas de riego = déficit / eficiencia / precipitación del equipo
+- Volumen (m³) = lámina bruta (mm) × 10 × hectáreas
+
+No considera lluvia, salinidad, pedregosidad ni turnos o caudal máximo del sistema.
+
+## Mensaje propuesto para los nodos
+
+    { "nodo": "NODO-01", "t": "2026-12-25T14:00:00Z", "humedad": [24.1, 25.3, 26.0], "bateria": 92, "senal": -88 }
+
+`humedad` va en % volumétrico, en el orden de profundidades del nodo (30, 60 y 90 cm).
