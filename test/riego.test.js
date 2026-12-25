@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { espesores, balance, aplicar, recomendar, proyectar } from '../js/riego.js';
+import { espesores, balance, aplicar, recomendar, planificar, aporteLluvia } from '../js/riego.js';
 import { CUARTELES, simular, DIA } from '../js/simulador.js';
 
 const c = { profundidades: [30, 60, 90], raiz: 100, cc: 30, pmp: 10, mojado: 50, agotamiento: 40, kc: 1, eficiencia: 90, precipitacion: 2, ha: 1 };
@@ -27,11 +27,42 @@ test('estados', () => {
   assert.equal(e(29, -10 * 36e5), 'sin');
   assert.equal(recomendar(c, undefined, 5, 0).estado, 'sin');
 });
-test('la proyección riega el mismo día que anuncia la recomendación', () => {
+const libre = { horasDia: 24, simultaneos: 9, inicio: 6 };
+const item = (h, q = c) => ({ c: q, rec: recomendar(q, { t: 0, humedad: [h, h, h] }, 5, 0) });
+test('sin límite de turnos, riega el mismo día que anuncia la recomendación', () => {
   for (const h of [15, 23, 25, 28, 30]) {
-    const r = recomendar(c, { t: 0, humedad: [h, h, h] }, 5, 0);
-    assert.equal(proyectar(c, r, 14).findIndex(Boolean), Math.floor(r.dias + 1e-9), `humedad ${h}`);
+    const x = item(h);
+    assert.equal(planificar([x], libre, [], 14)[0].dias.findIndex(Boolean), Math.floor(x.rec.dias + 1e-9), `humedad ${h}`);
   }
+});
+test('nunca supera las horas del día ni los cuarteles simultáneos', () => {
+  for (const [horasDia, simultaneos] of [[6, 1], [10, 2], [20, 2], [24, 3]]) {
+    const plan = planificar([22, 23, 24, 26, 29].map((h) => item(h)), { horasDia, simultaneos, inicio: 6 }, [], 14);
+    for (let d = 0; d < 14; d++) {
+      const rs = plan.map((p) => p.dias[d]).filter(Boolean);
+      for (const r of rs) {
+        assert.ok(r.inicio >= 6 && r.inicio + r.horas <= 6 + horasDia + 1e-6);
+        assert.ok(rs.filter((o) => o.inicio <= r.inicio + 1e-9 && o.inicio + o.horas > r.inicio + 1e-6).length <= simultaneos);
+      }
+    }
+  }
+});
+test('riega primero lo más urgente y avisa cuando los turnos no alcanzan', () => {
+  const plan = planificar([item(24), item(20)], { horasDia: 4, simultaneos: 1, inicio: 6 }, [], 14);
+  assert.ok(plan[1].dias[0]); assert.equal(plan[0].dias[0], null);
+  assert.ok(plan.some((p) => p.bajo.length));
+  assert.ok(planificar([item(29)], libre, [], 14)[0].bajo.length === 0);
+});
+test('adelanta un riego cuando dos cuarteles chocan', () => {
+  const chico = { ...c, precipitacion: 3 };
+  const plan = planificar([item(24.5, chico), item(24.5, chico)], { horasDia: 20, simultaneos: 1, inicio: 6 }, [], 6);
+  assert.ok(plan.every((p) => !p.bajo.length));
+});
+test('la lluvia esperada atrasa el riego', () => {
+  cerca(aporteLluvia(c, 25), 10); // 80 % efectiva sobre 50 % de suelo mojado
+  const x = item(24); // 10 mm sobre el mínimo, 2 días
+  assert.equal(planificar([x], libre, [], 14)[0].dias.findIndex(Boolean), 2);
+  assert.equal(planificar([x], libre, [0, 25], 14)[0].dias.findIndex(Boolean), 4);
 });
 test('la demo muestra los cinco estados', () => {
   // Varias horas del día, porque el momento de abrirla cambia el consumo.
@@ -47,4 +78,19 @@ test('registrar un riego sube la humedad', () => {
   const a = simular(q, { ancla: ahora, ahora }).lecturas.at(-1);
   const b = simular(q, { ancla: ahora, ahora, riegosUsuario: [{ inicio: ahora - DIA / 2, horas: 10 }] }).lecturas.at(-1);
   assert.ok(b.humedad[0] > a.humedad[0] + 2);
+});
+test('la lluvia caída sube la humedad', () => {
+  const ahora = Date.now(), q = CUARTELES[0];
+  const a = simular(q, { ancla: ahora, ahora }).lecturas.at(-1);
+  const b = simular(q, { ancla: ahora, ahora, lluvias: [{ t: ahora - DIA / 2, mm: 30 }] }).lecturas.at(-1);
+  assert.ok(b.humedad[0] > a.humedad[0] + 1);
+});
+test('un cuartel nuevo se simula con cualquier suelo sin agotarse', () => {
+  const ahora = Date.now();
+  for (const s of [{ cc: 12, pmp: 5 }, { cc: 27, pmp: 13 }, { cc: 37, pmp: 22 }]) {
+    const q = { ...c, ...s, id: 'c7', raiz: 80, sim: { sesgo: [0, 0, 0] } };
+    const { lecturas, riegos } = simular(q, { ancla: ahora, ahora });
+    assert.ok(riegos.length > 0);
+    assert.ok(lecturas.every((l) => balance(q, l.humedad).fraccion > .45));
+  }
 });
