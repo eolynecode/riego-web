@@ -44,6 +44,8 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 .barra nav a:hover { color: var(--tinta); background: var(--marca-suave); }
 .barra nav a[aria-current] { color: var(--marca); background: var(--marca-suave); font-weight: 700; }
 main { max-width: 72.5rem; margin: 0 auto; padding: .75rem 1.25rem 2rem; }
+footer p { max-width: 80ch; margin: 0 0 .5rem; } footer a { color: inherit; } #clima:empty { display: none; }
+.lugares { display: flex; flex-direction: column; align-items: flex-start; gap: .5rem; } .lugares:not(:empty) { margin: 1rem 0 .5rem; } .lugares p { margin: 0; } .lugares button { white-space: normal; text-align: left; border-radius: 16px; } section > .enlace { margin: .5rem 0 0 -.5rem; } .rejilla-form + .nota { margin: 0 0 1rem; } .panel + .alerta { margin-top: 1.25rem; }
 footer { max-width: 72.5rem; margin: 0 auto; padding: 1rem 1.25rem 2.5rem; font-size: .9375rem; color: var(--tinta2); }
 .bajada { color: var(--tinta2); margin: .4rem 0 1.5rem; }
 .nota { color: var(--tinta2); font-size: .9375rem; margin: .75rem 0 0; }
@@ -107,6 +109,9 @@ footer { max-width: 72.5rem; margin: 0 auto; padding: 1rem 1.25rem 2.5rem; font-
 section, .tema { background: var(--sup); border-radius: 18px; margin: 0 0 .75rem; min-width: 0; }
 section { padding: 1.5rem; } .angosta, .vacio { max-width: 44rem; }
 .temas { margin-top: 1.25rem; }
+main > .arriba { margin: 0; }
+.solo-pc { display: none; }
+.detalle { display: flex; flex-direction: column; } .detalle .col { display: contents; } [data-tema=datos] { order: 1; }
 summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: .25rem 1rem; } summary::-webkit-details-marker { display: none; }
 summary::after { content: ""; flex: none; width: .55rem; height: .55rem; border: solid var(--tinta2); border-width: 0 2.5px 2.5px 0; rotate: 45deg; margin: -.3rem .25rem 0 auto; transition: rotate .2s; }
 details[open] > summary::after { rotate: 225deg; margin-top: .3rem; }
@@ -148,7 +153,7 @@ input:focus, select:focus { outline: 3px solid color-mix(in srgb, var(--marca) 4
 .globo span { display: flex; align-items: center; } .globo strong { margin-left: auto; padding-left: 1rem; }
 
 /* Tablas y calendario */
-.desliza { overflow-x: auto; scrollbar-color: var(--eje) transparent; }
+.desliza { position: relative; overflow-x: auto; scrollbar-color: var(--eje) transparent; }
 table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 1rem; }
 th, td { text-align: right; padding: .55rem .6rem; border-bottom: 1px solid var(--linea); white-space: nowrap; } th:first-child, td:first-child { text-align: left; } th { font-weight: 600; }
 .cal-ancho { background: var(--sup); border-radius: 18px; padding: .5rem 0; }
@@ -161,6 +166,55 @@ th, td { text-align: right; padding: .55rem .6rem; border-bottom: 1px solid var(
 #mensaje { position: fixed; z-index: 2; left: 50%; bottom: calc(1.5rem + env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: .5rem; width: max-content; max-width: calc(100vw - 2rem); background: var(--tinta); color: var(--sup); padding: .85rem 1.25rem; border-radius: 16px; box-shadow: 0 8px 24px rgb(10 30 20 / .25); }
 #mensaje:empty { display: none; } #mensaje button { background: none; color: inherit; text-decoration: underline; min-height: 1.75rem; padding: 0 .5rem; }
 
+/* PC: menú lateral, tablas y columnas. Controles más compactos, pensados para mouse. */
+@media (min-width: 961px) {
+  .solo-pc { display: block; } .solo-movil { display: none; }
+  body { font-size: 1rem; padding-left: 15rem; }
+  .barra { position: fixed; inset: 0 auto 0 0; width: 15rem; flex-direction: column; align-items: stretch; gap: 1.75rem; padding: 1.5rem .875rem; background: var(--sup); border-right: 1px solid var(--linea); overflow-y: auto; }
+  .marca { padding: 0 .5rem; } .barra nav { flex-direction: column; margin: 0; } .barra nav a { min-height: 2.625rem; padding: 0 .75rem; border-radius: 10px; }
+  .demo { order: 1; margin-top: auto; padding: 0 .5rem; }
+  main, footer { max-width: 88rem; margin: 0; padding-left: 2.25rem; padding-right: 2.25rem; } main { padding-top: 1.75rem; } main:has(> .volver:first-child, > .arriba:first-child) { padding-top: 1rem; }
+  h1 { font-size: 1.75rem; } h2, .cab h2 { font-size: 1.125rem; }
+  button, .boton { min-height: 2.5rem; padding: .375rem 1rem; border-radius: 10px; } input, select { min-height: 2.5rem; padding: .375rem .75rem; border-radius: 10px; } label { font-size: .9375rem; }
+  small, .nota, .escala { font-size: .875rem; } section, .tema, .lista, .cal-ancho, .alerta, .tema > summary { border-radius: 14px; }
+  .rangos { border-radius: 12px; } .rangos button { min-height: 2.125rem; font-size: .9375rem; }
+  main > .cab { margin: 1.75rem 0 .75rem; } main > .arriba { margin: 0 0 .5rem; } .acciones { display: flex; gap: .5rem; } main > .cab .boton:not(.acciones *) { background: var(--marca); color: var(--marca-tinta); }
+  main > .cab .boton:not(.acciones *):hover { background: color-mix(in srgb, var(--marca) 88%, var(--tinta)); }
+
+  .panel { padding: 1.5rem 1.75rem; border-radius: 18px; } .inicio { grid-template-columns: minmax(17rem, 1fr) minmax(0, 1.6fr); } .inicio h1 { font-size: 1.875rem; margin-bottom: .25rem; }
+  .turnos { margin: 1rem 0 .5rem; } .turnos li { padding: .5rem 0; } .turnos b { font-size: 1.0625rem; }
+  .fichas { gap: .625rem; max-height: 19rem; overflow-y: auto; scrollbar-color: var(--panel-tinta2) transparent; } .fichas a { min-height: 6.5rem; padding: .75rem .875rem; border-radius: 12px; } .fichas b { font-size: 1rem; margin-top: .5rem; }
+
+  .gestion { background: var(--sup); border-radius: 14px; } .filtros { display: flex; gap: .75rem; padding: .875rem 1rem; } .filtros input { max-width: 24rem; } .filtros select { width: auto; } .filtros > * { margin: 0; }
+  .cuarteles { font-size: .9375rem; } .cuarteles th, .cuarteles td { text-align: left; padding: .625rem 1rem; border: 0; border-top: 1px solid var(--linea); } .cuarteles .n { text-align: right; }
+  .cuarteles thead th { padding: .25rem 1rem; background: var(--plano); } .cuarteles thead button { background: none; color: var(--tinta2); font-weight: 600; font-size: .875rem; padding: 0; min-height: 2.25rem; border-radius: 4px; } .cuarteles thead button:hover { color: var(--tinta); }
+  .cuarteles thead button::after { content: ""; width: .375rem; height: .375rem; margin-left: .5rem; border: solid currentColor; border-width: 0 2px 2px 0; rotate: 45deg; translate: 0 -2px; visibility: hidden; }
+  [aria-sort=ascending] button::after { rotate: 225deg !important; translate: 0 2px !important; visibility: visible !important; } [aria-sort=descending] button::after { visibility: visible !important; } .cuarteles [aria-sort]:not([aria-sort=none]) button { color: var(--tinta); }
+  .cuarteles tbody tr:hover { background: var(--marca-suave); } .cuarteles tbody th a { color: var(--tinta); font-weight: 650; text-decoration: none; } .cuarteles tbody th a:hover { text-decoration: underline; } .cuarteles .nada { padding: 2rem 1rem; color: var(--tinta2); text-align: center; }
+  .cuarteles .cuanto { min-width: 9rem; }
+  .etiqueta { display: inline-flex; align-items: center; gap: .4rem; padding: .2rem .6rem .2rem .5rem; border-radius: 99px; font-weight: 600; font-size: .875rem; background: color-mix(in srgb, var(--e) 34%, var(--sup)); } .etiqueta svg { width: .875rem; }
+  .cuarteles .botones { text-align: right; } .cuadro { display: inline-grid; place-items: center; width: 2.25rem; min-height: 2.25rem; padding: 0; border-radius: 8px; background: none; color: var(--tinta2); vertical-align: middle; } .cuadro:hover { background: var(--sup); color: var(--marca); } .cuadro.peligro:hover { color: var(--peligro); }
+  .cuadro svg { width: 1.2rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+  .capa { height: 3.25rem; } .tema > summary { padding: .875rem 1.25rem; } .cuerpo { padding: .25rem 1.25rem 1.25rem; } section { padding: 1.25rem; } .tema h2 { min-width: 0; }
+  .ancha { max-width: 64rem; } .angosta { max-width: 52rem; } .cal td, .cal th { height: 3.25rem; }
+  .titulos, .nodos a { display: grid; grid-template-columns: 2.75rem minmax(10rem, 1fr) minmax(12rem, 1.6fr) 7rem 7rem; gap: 1rem; align-items: center; padding: .625rem 1.25rem; } .titulos { font-size: .875rem; font-weight: 600; color: var(--tinta2); } .nodos .aparato { grid-column: span 2; } .nodos .cuanto { grid-column: span 2; font-size: .875rem; }
+  .icono { width: 2.25rem; height: 2.25rem; } .icono svg { width: 1rem; }
+  #mensaje { left: calc(50% + 7.5rem); }
+}
+/* Notebooks chicos o ventanas angostas: el menú se reduce a una barra de iconos. */
+@media (min-width: 961px) and (max-width: 1199px) {
+  body { padding-left: 5.5rem; } .barra { width: 5.5rem; padding: 1.25rem .4rem; } .marca { justify-content: center; font-size: 0; gap: 0; padding: 0; }
+  .barra nav a { flex-direction: column; justify-content: center; gap: .15rem; min-height: 3.5rem; padding: 0; font-size: .8125rem; } .demo { font-size: .75rem; text-align: center; padding: 0; line-height: 1.3; }
+  main, footer { padding-left: 1.5rem; padding-right: 1.5rem; } .inicio { grid-template-columns: minmax(15rem, 1fr) minmax(0, 1.5fr); }
+  .cuarteles thead th, .cuarteles tbody th, .cuarteles td { padding-left: .625rem; padding-right: .625rem; } .cal th, .cal td { min-width: 0; } .cal th:first-child { padding: .5rem .75rem; } .cal { font-size: .9375rem; } .cuarteles tr > :nth-child(3):not([colspan]) { display: none; } .cuarteles .cuanto { min-width: 7.5rem; }
+  #mensaje { left: calc(50% + 2.75rem); }
+}
+@media (min-width: 1200px) {
+  .detalle { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(20rem, 1fr); gap: .75rem; align-items: start; } .detalle .col { display: block; min-width: 0; }
+  .ajustes { margin-top: 1.25rem; }
+  .pares, .ajustes { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; align-items: start; } .ajustes > * { max-width: none; margin: 0; } .ajustes .separa { margin: 0; } .ajustes section { margin: 0; }
+}
 @media (max-width: 960px) {
   /* Pestañas abajo, al alcance del pulgar */
   .barra { justify-content: space-between; padding: calc(.75rem + env(safe-area-inset-top)) 1rem .75rem; }
