@@ -61,13 +61,14 @@ footer { max-width: 72.5rem; margin: 0 auto; padding: 1rem 1.25rem 2.5rem; font-
 .turnos li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .75rem 0; border-top: 1px solid rgb(255 255 255 / .16); }
 .turnos li:last-child { border-bottom: 1px solid rgb(255 255 255 / .16); }
 .turnos a { text-decoration: none; } .turnos b { display: block; font-size: 1.25rem; } .turnos span { color: var(--panel-tinta2); }
-.plano { width: 100%; height: auto; display: block; overflow: visible; }
-.plano .suelo { fill: var(--e); stroke: var(--e); stroke-width: 10; stroke-linejoin: round; transition: fill .2s; }
-.plano circle { fill: #14231b; opacity: .1; }
-.plano a:hover .suelo { fill: color-mix(in srgb, var(--e) 82%, #fff); }
-.plano a:focus-visible { outline: none; } .plano a:focus-visible .suelo { stroke: #fff; }
-.plano text { text-anchor: middle; font-size: 19px; font-weight: 550; fill: #14231b; stroke: var(--e); stroke-width: 7px; stroke-linejoin: round; paint-order: stroke; }
-.plano .pn { font-weight: 750; font-size: 23px; }
+.fichas { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: .75rem; }
+.fichas a { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; height: 100%; min-height: 9.5rem; padding: 1rem; border-radius: 18px; background: color-mix(in srgb, var(--e) 78%, #fff); color: #14231b; line-height: 1.3; text-decoration: none; transition: background .15s, transform .15s; }
+.fichas a:hover { background: color-mix(in srgb, var(--e) 60%, #fff); } .fichas a:active { transform: scale(.98); }
+.fichas a:focus-visible { outline-color: #fff; }
+.fichas .e-sin { background: var(--e); }
+.agua { position: absolute; z-index: -1; inset: auto 0 0; width: 100%; fill: var(--e); }
+.signo { width: 1.35rem; height: 1.35rem; margin-bottom: auto; }
+.fichas b { font-size: 1.125rem; font-weight: 700; margin-top: 1rem; overflow-wrap: anywhere; }
 .e-regar { --e: var(--regar); } .e-pronto { --e: var(--pronto); } .e-bien { --e: var(--bien); } .e-exceso { --e: var(--exceso); } .e-sin { --e: var(--sin); }
 
 /* Nivel de agua */
@@ -169,7 +170,7 @@ th, td { text-align: right; padding: .55rem .6rem; border-bottom: 1px solid var(
   body { padding-bottom: calc(4rem + env(safe-area-inset-bottom)); } #mensaje { bottom: calc(5rem + env(safe-area-inset-bottom)); }
   main { padding: .25rem 1rem 1rem; } h1 { font-size: 1.75rem; }
   .panel { grid-template-columns: minmax(0, 1fr); padding: 1.5rem 1.25rem; border-radius: 22px; } .inicio h1 { font-size: 2rem; }
-  .plano text { font-size: 23px; } .plano .pn { font-size: 26px; }
+  .fichas a { min-height: 7.5rem; padding: .875rem; }
   .lista a { grid-template-columns: 2.75rem 1fr; gap: .2rem .9rem; padding: .9rem 1rem; } .icono { grid-row: span 2; }
   .quien { display: flex; align-items: baseline; gap: .5rem; } .que, .cuanto, .aparato { grid-column: 2; } .icono { grid-row: 1 / 4; align-self: start; } .cuanto { margin-top: .2rem; } .aparato { color: var(--tinta2); }
   .lista:not(.nodos) .cuanto:not(:has(.nivel)) { display: none; }
@@ -181,5 +182,5 @@ th, td { text-align: right; padding: .55rem .6rem; border-bottom: 1px solid var(
   .agenda ul li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .7rem 0; } .agenda ul li + li { border-top: 1px solid var(--linea); }
   .agenda ul a { color: inherit; text-decoration: none; } .agenda ul a span { display: block; color: var(--tinta2); } .agenda .llueve { color: var(--tinta2); }
 }
-@media (max-width: 480px) { .cab h2 { font-size: 1.25rem; } main > .cab { flex-wrap: nowrap; } .cab .boton { padding: .5rem 1rem; } .demo { max-width: 6.5rem; font-size: .8125rem; text-align: right; line-height: 1.25; } .turnos li { gap: .5rem; } .turnos .claro { padding: .5rem 1rem; } }
+@media (max-width: 480px) { .fichas { grid-template-columns: repeat(min(2, var(--cols)), minmax(0, 1fr)); } .cab h2 { font-size: 1.25rem; } main > .cab { flex-wrap: nowrap; } .cab .boton { padding: .5rem 1rem; } .demo { max-width: 6.5rem; font-size: .8125rem; text-align: right; line-height: 1.25; } .turnos li { gap: .5rem; } .turnos .claro { padding: .5rem 1rem; } }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }
