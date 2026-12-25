@@ -1,10 +1,10 @@
 // Campo simulado. Se elimina cuando existan sensores reales.
-import { espesores } from './riego.js';
+import { espesores, balance, aplicar, aporteLluvia } from './riego.js';
 
 export const HORA = 36e5, DIA = 24 * HORA;
 export const horaEntera = (t) => Math.floor(t / HORA) * HORA;
 
-const base = { profundidades: [30, 60, 90], eficiencia: 90 };
+const base = { profundidades: [30, 60, 90], eficiencia: 90, riego: 'Goteo' };
 // "ultimo" y "cada": días desde el último riego y frecuencia. "forma": polígono del plano.
 export const CUARTELES = [
   { ...base, id: 'c1', nombre: 'Cuartel 1', cultivo: 'Cerezos', suelo: 'Franco', ha: 4.2, cc: 28, pmp: 14, raiz: 90, agotamiento: 40, mojado: 45, kc: 1.0, precipitacion: 2.0,
@@ -28,14 +28,16 @@ function ruido(semilla) {
 }
 
 /** Humedad horaria "sin corregir" desde 30 días antes del ancla hasta ahora. */
-export function simular(c, { ancla, ahora, riegosUsuario = [] }) {
+// Sin "cada", el cuartel se riega solo al llegar al mínimo, hasta el ancla.
+export const HORAS_LLUVIA = 4;
+export function simular(c, { ancla, ahora, riegosUsuario = [], lluvias = [] }) {
   const n = +c.id.slice(1), s = c.sim;
   const inicio = horaEntera(ancla) - 30 * DIA, fin = horaEntera(ahora);
   const mmPorPunto = espesores(c.profundidades, c.raiz).map((e) => Math.max(e, 10) / 10 * c.mojado / 100);
   const raices = [.5, .33, .17];
   const agua = mmPorPunto.map((m) => c.cc * m);
   const programados = [];
-  for (let d = s.ultimo; d < 30; d += s.cada) programados.unshift(horaEntera(ancla - d * DIA));
+  if (s.cada) for (let d = s.ultimo; d < 30; d += s.cada) programados.unshift(horaEntera(ancla - d * DIA));
 
   const lecturas = [], riegos = [];
   let regandoHasta = 0;
@@ -48,6 +50,15 @@ export function simular(c, { ancla, ahora, riegosUsuario = [] }) {
       riegos.push({ inicio: t, horas });
       regandoHasta = t + horas * HORA;
     }
+    if (!s.cada && t < ancla && t >= regandoHasta) {
+      const b = balance(c, agua.map((w, i) => w / mmPorPunto[i]));
+      if (b.fraccion < 1 - c.agotamiento / 100) {
+        const horas = Math.max(1, Math.round(aplicar(c, b.deficit).horas));
+        riegos.push({ inicio: t, horas });
+        regandoHasta = t + horas * HORA;
+      }
+    }
+    for (const l of lluvias) if (t >= l.t && t < l.t + HORAS_LLUVIA * HORA) agua[0] += aporteLluvia(c, l.mm / HORAS_LLUVIA);
     if (t < regandoHasta || riegosUsuario.some((r) => t >= r.inicio && t < r.inicio + r.horas * HORA)) agua[0] += tasa;
 
     // Evapotranspiración: solo de día, con máximo a las 14 h y variación diaria.

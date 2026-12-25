@@ -5,7 +5,7 @@ const fecha = (t, o) => new Date(t).toLocaleString('es-CL', o);
 
 /**
  * series: [{ nombre, color, valores }] · tiempos: ms · referencias: [{ nombre, valor }]
- * marcas: [{ t, texto }] riegos, bajo el eje
+ * marcas: [{ t, texto, lluvia }] riegos y lluvias, bajo el eje
  */
 export function graficar(caja, { titulo, tiempos, series, min, max, referencias = [], marcas = [], decimales = 0 }) {
   const W = Math.max(280, caja.clientWidth), H = 230, iz = 44, de = 10, ar = 12, ab = 44;
@@ -26,7 +26,7 @@ export function graficar(caja, { titulo, tiempos, series, min, max, referencias 
     if (px > iz + 14 && px < W - 24) s += `<text x="${px}" y="${H - 8}" text-anchor="middle">${fecha(d, { day: 'numeric', month: 'short' })}</text>`;
   }
   for (const m of marcas) if (m.t >= t0 && m.t <= t1)
-    s += `<path class="gota" d="M${x(m.t)} ${H - ab + 5}c3 4 4.5 6 4.5 8a4.5 4.5 0 0 1-9 0c0-2 1.5-4 4.5-8z"><title>${m.texto}</title></path>`;
+    s += `<path class="gota${m.lluvia ? ' lluvia' : ''}" d="M${x(m.t)} ${H - ab + 5}c3 4 4.5 6 4.5 8a4.5 4.5 0 0 1-9 0c0-2 1.5-4 4.5-8z"><title>${m.texto}</title></path>`;
   for (const r of referencias)
     s += `<line class="ref" x1="${iz}" x2="${W - de}" y1="${y(r.valor)}" y2="${y(r.valor)}"/>`;
   for (const q of series) {
