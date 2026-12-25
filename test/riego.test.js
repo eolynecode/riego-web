@@ -94,3 +94,45 @@ test('un cuartel nuevo se simula con cualquier suelo sin agotarse', () => {
     assert.ok(lecturas.every((l) => balance(q, l.humedad).fraccion > .45));
   }
 });
+
+/* Estimación sin sensores */
+const { estimar, humedadAlTacto } = await import('../js/estimacion.js');
+const { unir, enHora } = await import('../js/clima.js');
+const H = 36e5, seco = () => ({ eto: 0, lluvia: 0 }), parejo = () => ({ eto: 5 / 24, lluvia: 0 });
+const frac = (l) => balance(c, l.at(-1).humedad).fraccion;
+test('estimación: parte llena y baja exactamente lo que consume el cultivo', () => {
+  const l = estimar(c, { desde: 0, ahora: 4 * DIA, clima: parejo });
+  assert.equal(l.length, 97); cerca(frac(l), .8); // 20 mm de 100
+});
+test('estimación: bajo el mínimo el consumo se frena y nunca pasa de marchitez', () => {
+  const l = estimar(c, { desde: 0, ahora: 60 * DIA, clima: parejo });
+  assert.ok(frac(l) > 0 && frac(l) < .2);
+  assert.ok(l.at(-1).humedad.every((h) => h >= c.pmp - 1e-9));
+});
+test('estimación: riego y lluvia suman, sin pasar de la capacidad', () => {
+  const base = { desde: 0, ahora: 8 * DIA, clima: parejo }, sin = frac(estimar(c, base));
+  cerca(frac(estimar(c, { ...base, riegos: [{ inicio: 7 * DIA, horas: 5.5 }] })), sin + 5.5 * 1.8 / 100);
+  const llueve = (t) => ({ eto: 5 / 24, lluvia: t === 7 * DIA ? 10 : 0 });
+  cerca(frac(estimar(c, { ...base, clima: llueve })), sin + 4 / 100); // 10 x 80 % x 50 %
+  cerca(frac(estimar(c, { ...base, clima: seco, riegos: [{ inicio: DIA, horas: 40 }] })), 1);
+});
+test('estimación: la calicata manda, y un riego anotado después se suma', () => {
+  const t = 5 * DIA + 10, cal = [30, 60, 90].map((prof) => ({ t, prof, medida: humedadAlTacto(c, .38) })), base = { desde: 0, ahora: 5 * DIA + H / 2, clima: parejo, calicatas: cal };
+  cerca(frac(estimar(c, base)), .38);
+  cerca(frac(estimar(c, { ...base, riegos: [{ inicio: 5 * DIA - 10 * H, horas: 10, anotado: t + 5 }] })), .38 + .18);
+  cerca(frac(estimar(c, { ...base, riegos: [{ inicio: 4 * DIA, horas: 10, anotado: t + 5, atrasado: true }] })), .38);
+});
+test('estimación: con raíces cortas el consumo sale solo de la zona de raíces', () => {
+  const corto = { ...c, raiz: 40 }, l = estimar(corto, { desde: 0, ahora: 2 * DIA, clima: parejo });
+  cerca(balance(corto, l.at(-1).humedad).deficit, 10);
+});
+test('clima: la serie nueva reemplaza el pronóstico y conserva lo antiguo', () => {
+  const u = unir({ desde: 0, eto: [1, 1, 1], lluvia: [0, 0, 9], visto: 1 }, { desde: 2 * H, eto: [2, 2], lluvia: [3, null], visto: 2 });
+  assert.deepEqual(u.eto, [1, 1, 2, 2]); assert.equal(enHora(u, 2 * H).lluvia, 3); assert.equal(enHora(u, 3 * H).lluvia, null); assert.equal(enHora(u, 9 * H).eto, null);
+  assert.equal(unir({ desde: 0, eto: [1], lluvia: [0] }, { desde: 3 * H, eto: [2], lluvia: [0] }, 2).desde, 2 * H);
+});
+test('calendario: usa el consumo de cada día si hay pronóstico', () => {
+  const rec = recomendar(c, { t: 0, humedad: [28, 28, 28] }, 5, 0);
+  const d = (etcs) => planificar([{ c, rec: { ...rec, etcs } }], libre, [], 14)[0].dias.findIndex(Boolean);
+  assert.ok(d(Array(14).fill(10)) < d(Array(14).fill(4)));
+});
