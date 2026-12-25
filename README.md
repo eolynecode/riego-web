@@ -20,6 +20,8 @@ No tiene dependencias ni paso de compilación. Para instalarla en un teléfono d
 | `js/simulador.js` | Campo simulado. Se elimina con sensores reales |
 | `js/app.js` | Pantallas |
 | `js/grafico.js` | Gráficos |
+| `css/estilos.css` | Colores, tipografía y diseño, en claro y oscuro |
+| `fuentes/` | Figtree (licencia SIL OFL 1.1) |
 | `sw.js` | Funcionamiento sin conexión |
 
 ## Cálculo
