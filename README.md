@@ -16,6 +16,7 @@ No tiene dependencias ni paso de compilación. Para instalarla en un teléfono d
 |---|---|
 | `js/riego.js` | Cálculo de riego: agua útil, estado, horas, m³ y calendario |
 | `js/datos.js` | Única puerta de datos. Aquí se conecta el servidor real |
+| `js/referencias.js` | Valores iniciales de suelos, cultivos y sistemas de riego |
 | `js/simulador.js` | Campo simulado. Se elimina con sensores reales |
 | `js/app.js` | Pantallas |
 | `js/grafico.js` | Gráficos |
@@ -30,7 +31,10 @@ No tiene dependencias ni paso de compilación. Para instalarla en un teléfono d
 - Horas de riego = déficit / eficiencia / precipitación del equipo
 - Volumen (m³) = lámina bruta (mm) × 10 × hectáreas
 
-No considera lluvia, salinidad, pedregosidad ni turnos o caudal máximo del sistema.
+- Lluvia aprovechada = lluvia × 80 % × fracción de suelo mojado
+- Turnos: cada día se atiende primero al cuartel con menos días de margen, dentro de las horas y los cuarteles simultáneos permitidos. Se adelantan riegos hasta 4 días solo si así menos cuarteles bajan del mínimo
+
+No considera salinidad, pedregosidad ni el caudal máximo del sistema: "cuarteles a la vez" supone que cualquier combinación se puede regar junta.
 
 ## Mensaje propuesto para los nodos
 
