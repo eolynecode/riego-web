@@ -17,7 +17,7 @@
 <body>
 <header class="barra">
   <a class="marca" href="#/"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9"/><path d="M16 6.5c-4 5-6 8-6 11.3a6 6 0 0 0 12 0c0-3.3-2-6.3-6-11.3z"/></svg>Telemetría de riego</a>
-  <span class="demo"><span id="red" hidden>Sin conexión. </span>Demo con datos simulados</span>
+  <span class="demo"><span id="red" hidden>Sin conexión. </span><span id="demo">Demo con datos simulados</span></span>
   <nav aria-label="Principal">
     <a href="#/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l6-3 6 3 6-3v13l-6 3-6-3-6 3zM9 4v13M15 7v13"/></svg>Mi campo</a>
     <a href="#/calendario"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Calendario</a>
@@ -26,7 +26,7 @@
   </nav>
 </header>
 <main id="vista" tabindex="-1"></main>
-<footer>Es un prototipo con datos simulados. No lo use para decidir riegos reales.</footer>
+<footer><p id="clima"></p><p id="advertencia">Es un prototipo con datos simulados. No lo use para decidir riegos reales.</p></footer>
 <div id="mensaje" role="status" aria-live="polite"></div>
 <noscript>Esta aplicación necesita JavaScript.</noscript>
 <script type="module" src="js/app.js"></script>

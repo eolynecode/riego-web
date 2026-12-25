@@ -1,7 +1,7 @@
 # Telemetría de riego
 
 Prototipo de web app (PWA) para ver la humedad del suelo por cuartel y programar riegos.
-**Todos los datos son simulados.** Los parámetros de suelo y cultivo son valores de ejemplo: un agrónomo debe validarlos.
+**Los cuarteles de ejemplo usan sensores simulados.** Los que agrega el usuario se estiman sin sensores, con clima real. Los parámetros de suelo y cultivo son valores de ejemplo, y ni ellos ni la estimación están validados en terreno: debe revisarlos un agrónomo.
 
 ## Uso
 
@@ -15,6 +15,8 @@ No tiene dependencias ni paso de compilación. Para instalarla en un teléfono d
 | Archivo | Qué hace |
 |---|---|
 | `js/riego.js` | Cálculo de riego: agua útil, estado, horas, m³ y calendario |
+| `js/estimacion.js` | Agua del suelo sin sensores: clima, riegos y calicatas |
+| `js/clima.js` | Clima por hora y búsqueda de lugares (Open-Meteo) |
 | `js/datos.js` | Única puerta de datos. Aquí se conecta el servidor real |
 | `js/referencias.js` | Valores iniciales de suelos, cultivos y sistemas de riego |
 | `js/simulador.js` | Campo simulado. Se elimina con sensores reales |
@@ -37,6 +39,17 @@ No tiene dependencias ni paso de compilación. Para instalarla en un teléfono d
 - Turnos: cada día se atiende primero al cuartel con menos días de margen, dentro de las horas y los cuarteles simultáneos permitidos. Se adelantan riegos hasta 4 días solo si así menos cuarteles bajan del mínimo
 
 No considera salinidad, pedregosidad ni el caudal máximo del sistema: "cuarteles a la vez" supone que cualquier combinación se puede regar junta.
+
+## Estimación sin sensores
+
+- Parte con el suelo lleno en el último riego completo que indica el usuario y avanza hora a hora
+- Resta ETo × Kc, y menos bajo el mínimo, porque la planta consume menos cuando le falta agua
+- Suma los riegos anotados y la lluvia aprovechada. Lo que pasa de la capacidad de campo se da por perdido
+- La calicata reemplaza lo estimado en su profundidad. Al tacto se usan cinco niveles: 12, 38, 62, 88 y 100 % de agua útil
+- El pronóstico de lluvia solo atrasa riegos hasta 7 días. La lluvia anotada por el usuario reemplaza la del clima ese día
+- A los 10 días sin comparar con el terreno, la app sugiere una calicata. Es un plazo de partida, sin validar
+
+El clima viene de [Open-Meteo](https://open-meteo.com/) (CC BY 4.0). Su plan gratuito es **solo para uso no comercial**: para vender el producto hay que contratar un plan o cambiar de servicio.
 
 ## Mensaje propuesto para los nodos
 
