@@ -5,20 +5,20 @@ export const HORA = 36e5, DIA = 24 * HORA;
 export const horaEntera = (t) => Math.floor(t / HORA) * HORA;
 
 const base = { profundidades: [30, 60, 90], eficiencia: 90, riego: 'Goteo' };
-// "ultimo" y "cada": días desde el último riego y frecuencia. "forma": polígono del plano.
+// "ultimo" y "cada": días desde el último riego y frecuencia.
 export const CUARTELES = [
   { ...base, id: 'c1', nombre: 'Cuartel 1', cultivo: 'Cerezos', suelo: 'Franco', ha: 4.2, cc: 28, pmp: 14, raiz: 90, agotamiento: 40, mojado: 45, kc: 1.0, precipitacion: 2.0,
-    forma: [[20, 40], [205, 22], [212, 190], [28, 200]], sim: { ultimo: 4.4, cada: 4, sesgo: [1, -1, .5], bateria: 92, senal: -88 } },
+    ejemplo: true, sim: { ultimo: 4.4, cada: 4, sesgo: [1, -1, .5], bateria: 92, senal: -88 } },
   { ...base, id: 'c2', nombre: 'Cuartel 2', cultivo: 'Cerezos', suelo: 'Franco arenoso', ha: 3.6, cc: 20, pmp: 9, raiz: 90, agotamiento: 40, mojado: 45, kc: 1.0, precipitacion: 2.0,
-    forma: [[215, 21], [395, 15], [398, 180], [222, 189]], sim: { ultimo: 1.3, cada: 3, sesgo: [-1, 0, 1], bateria: 81, senal: -97 } },
+    ejemplo: true, sim: { ultimo: 1.3, cada: 3, sesgo: [-1, 0, 1], bateria: 81, senal: -97 } },
   { ...base, id: 'c3', nombre: 'Cuartel 3', cultivo: 'Nogales', suelo: 'Franco arcilloso', ha: 6.8, cc: 34, pmp: 18, raiz: 110, agotamiento: 45, mojado: 60, kc: 1.1, precipitacion: 2.4,
-    forma: [[405, 15], [580, 30], [572, 210], [408, 180]], sim: { ultimo: 1.6, cada: 7, sesgo: [.5, 1, -1], bateria: 76, senal: -104 } },
+    ejemplo: true, sim: { ultimo: 1.6, cada: 7, sesgo: [.5, 1, -1], bateria: 76, senal: -104 } },
   { ...base, id: 'c4', nombre: 'Cuartel 4', cultivo: 'Uva de mesa', suelo: 'Franco', ha: 5.1, cc: 27, pmp: 13, raiz: 80, agotamiento: 35, mojado: 50, kc: .85, precipitacion: 1.8,
-    forma: [[29, 210], [213, 199], [220, 375], [40, 385]], sim: { ultimo: 2.2, cada: 4, sesgo: [0, -.5, .5], bateria: 34, senal: -91 } },
+    ejemplo: true, sim: { ultimo: 2.2, cada: 4, sesgo: [0, -.5, .5], bateria: 34, senal: -91 } },
   { ...base, id: 'c5', nombre: 'Cuartel 5', cultivo: 'Uva de mesa', suelo: 'Arcilloso', ha: 2.9, cc: 38, pmp: 22, raiz: 80, agotamiento: 35, mojado: 50, kc: .85, precipitacion: 1.8,
-    forma: [[223, 198], [398, 190], [404, 370], [230, 375]], sim: { ultimo: .45, cada: 5, sobreriego: 1.7, sesgo: [.5, 0, 0], bateria: 88, senal: -83 } },
+    ejemplo: true, sim: { ultimo: .45, cada: 5, sobreriego: 1.7, sesgo: [.5, 0, 0], bateria: 88, senal: -83 } },
   { ...base, id: 'c6', nombre: 'Cuartel 6', cultivo: 'Nogales', suelo: 'Franco', ha: 4.7, cc: 29, pmp: 14, raiz: 110, agotamiento: 45, mojado: 60, kc: 1.1, precipitacion: 2.4,
-    forma: [[408, 190], [571, 220], [560, 380], [414, 370]], sim: { ultimo: 3, cada: 6, sesgo: [0, 0, 0], bateria: 7, senal: -118, corte: 14 } },
+    ejemplo: true, sim: { ultimo: 3, cada: 6, sesgo: [0, 0, 0], bateria: 7, senal: -118, corte: 14 } },
 ];
 
 // Ruido determinista: la misma hora entrega siempre la misma lectura.

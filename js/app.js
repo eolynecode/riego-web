@@ -63,31 +63,17 @@ const botonRegado = (c) => `<button type="button" class="claro" data-regado="${c
 const tema = (clave, titulo, resumen, cuerpo) => `<details class="tema" data-tema="${clave}"${abiertos.has(clave) ? ' open' : ''}><summary><h2>${titulo}</h2><small>${resumen}</small></summary><div class="cuerpo">${cuerpo}</div></details>`;
 
 /* ---------- Mi campo ---------- */
-/** Usa el plano de ejemplo mientras esté completo; si cambian los cuarteles, arma un esquema ordenado. */
-function formas(cs) {
-  if (cs.length === 6 && cs.every((c) => c.forma)) return { alto: 400, poligonos: cs.map((c) => c.forma) };
-  const cols = cs.length === 4 ? 2 : Math.min(3, cs.length), ancho = 560 / cols, alto = 180, filas = Math.ceil(cs.length / cols);
-  const v = (f, k) => [20 + k * ancho + 7 * Math.sin(f * 2.3 + k), 18 + f * alto + 9 * Math.sin(k * 1.9 + f)];
-  const dentro = (p, dx, dy) => [p[0] + dx, p[1] + dy];
-  return { alto: filas * alto + 36, poligonos: cs.map((_, i) => {
-    const f = Math.floor(i / cols), k = i % cols;
-    return [dentro(v(f, k), 5, 5), dentro(v(f, k + 1), -5, 5), dentro(v(f + 1, k + 1), -5, -5), dentro(v(f + 1, k), 5, -5)];
-  }) };
-}
-/** El campo visto desde arriba: hileras de plantas, con el color de cada cuartel según su agua. */
-function plano() {
-  const { alto, poligonos } = formas(campo.cuarteles);
-  return `<svg class="plano" viewBox="0 0 600 ${alto}" role="group" aria-label="Plano de cuarteles">${campo.cuarteles.map((c, i) => {
-    const forma = poligonos[i], e = c.rec.estado, d = proximo(c);
-    const cx = forma.reduce((a, p) => a + p[0], 0) / 4, cy = forma.reduce((a, p) => a + p[1], 0) / 4;
-    const giro = Math.atan2(forma[1][1] - forma[0][1], forma[1][0] - forma[0][0]) * 180 / Math.PI;
+/** Una ficha por cuartel: el color dice su estado y el relleno, cuánta agua queda. */
+function fichas() {
+  const n = campo.cuarteles.length;
+  return `<ul class="fichas" style="--cols:${n === 4 ? 2 : Math.min(3, n)}">${campo.cuarteles.map((c) => {
+    const e = c.rec.estado, d = proximo(c), v = aspecto(c);
     const texto = e === 'sin' ? 'Sin señal' : d === 0 ? 'Regar hoy' : e === 'regar' ? 'Falta agua' : e === 'exceso' ? 'Muy húmedo' : d < 0 ? 'Bien' : `Regar ${cuando(d)}`;
-    return `<a href="#/cuartel/${c.id}" class="e-${aspecto(c)}" aria-label="${esc(c.nombre)}: ${texto}">
-      <pattern id="h-${c.id}" width="17" height="15" patternUnits="userSpaceOnUse" patternTransform="rotate(${giro.toFixed(1)})"><circle cx="8.5" cy="7.5" r="5.2"/></pattern>
-      <polygon class="suelo" points="${forma.join(' ')}"/><polygon points="${forma.join(' ')}" fill="url(#h-${c.id})"/>
-      <text x="${cx}" y="${cy - 2}" class="pn">${esc(c.nombre.length > 14 ? c.nombre.slice(0, 13) + '…' : c.nombre)}</text>
-      <text x="${cx}" y="${cy + 24}">${texto}</text></a>`;
-  }).join('')}</svg>`;
+    return `<li><a href="#/cuartel/${c.id}" class="e-${v}">
+      ${e === 'sin' ? '' : `<svg class="agua" style="height:${num(Math.max(0, Math.min(1, c.rec.fraccion)) * 100)}%" viewBox="0 0 200 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 4Q25 0 50 4T100 4T150 4T200 4V100H0Z"/></svg>`}
+      <svg class="signo" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">${ESTADOS[v].icono}</svg>
+      <b>${esc(c.nombre)}</b><span>${texto}</span></a></li>`;
+  }).join('')}</ul>`;
 }
 
 const SIN_CUARTELES = '<section class="vacio"><h2>Todavía no hay cuarteles</h2><p>Agregue el primero. Solo necesita saber qué cultivo tiene, su tipo de suelo y cómo lo riega.</p><a class="boton" href="#/nuevo">Agregar cuartel</a></section>';
@@ -106,7 +92,7 @@ function verCuarteles() {
     : sig ? `<p class="grande">El próximo riego es ${cuando(proximo(sig))}, en ${esc(sig.nombre)}.</p>` : ''}
         ${sinTurno.length ? `<p>Sin turno disponible: ${nombres(sinTurno)}. <a href="#/calendario">Cambiar los turnos</a></p>` : ''}
       </div>
-      ${plano()}
+      ${fichas()}
     </div>
     <div class="cab"><h2>Todos los cuarteles</h2><a class="boton sec" href="#/nuevo">Agregar cuartel</a></div>
     <ul class="lista">${orden.map((c) => `<li><a href="#/cuartel/${c.id}">${icono(aspecto(c))}
@@ -298,7 +284,7 @@ function verAjustes() {
     <section class="angosta separa"><h2>Consumo por el clima</h2>
       <form data-form="eto" class="linea"><label>Evapotranspiración, ETo (mm al día)<input name="eto" type="number" inputmode="decimal" min="0.5" max="15" step="0.1" value="${campo.eto}" required></label><button>Guardar</button></form>
       <p class="nota">Sube con el calor, el sol y el viento. Más adelante puede venir de una estación meteorológica.</p></section>
-    ${campo.cuarteles.some((c) => c.forma) ? '<section class="angosta"><h2>Usar mi propio campo</h2><p>Quite los cuarteles de ejemplo para cargar los suyos. Los que ya agregó se conservan.</p><button type="button" class="sec" data-ejemplos>Quitar cuarteles de ejemplo</button></section>' : ''}
+    ${campo.cuarteles.some((c) => c.ejemplo) ? '<section class="angosta"><h2>Usar mi propio campo</h2><p>Quite los cuarteles de ejemplo para cargar los suyos. Los que ya agregó se conservan.</p><button type="button" class="sec" data-ejemplos>Quitar cuarteles de ejemplo</button></section>' : ''}
     <section class="angosta"><h2>Empezar de nuevo</h2><p>Vuelve al campo de ejemplo y borra todo lo guardado en este dispositivo, incluidos sus cuarteles.</p>
       <button type="button" class="sec peligro" data-reiniciar>Reiniciar demostración</button></section>`;
 }
