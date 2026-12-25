@@ -49,8 +49,9 @@ export async function obtenerCampo() {
 }
 
 export async function registrarRiego(cuartel, horas) {
-  estado().riegos.push({ id: crypto.randomUUID?.() ?? String(Date.now()), cuartel, horas, inicio: horaEntera(Date.now()) - Math.ceil(horas) * HORA });
-  return guardar();
+  const id = crypto.randomUUID?.() ?? String(Date.now());
+  estado().riegos.push({ id, cuartel, horas, inicio: horaEntera(Date.now()) - Math.ceil(horas) * HORA });
+  return { id, ok: guardar() };
 }
 export async function eliminarRiego(id) {
   estado().riegos = estado().riegos.filter((r) => r.id !== id);
