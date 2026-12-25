@@ -58,12 +58,13 @@ export const aporteLluvia = (c, mm) => mm * LLUVIA_EFECTIVA * c.mojado / 100;
 /** Un intento de calendario. "anticipar": días que se permite adelantar un riego si sobra turno. */
 function intentar(cuarteles, turnos, lluvia, nDias, anticipar) {
   const campo = cuarteles.map(({ c, rec }) => ({
-    c, etc: rec.etc, capacidad: rec.capacidad, minimo: rec.umbral * rec.capacidad,
+    c, etc: rec.etc, etcs: rec.etcs, capacidad: rec.capacidad, minimo: rec.umbral * rec.capacidad,
     agua: rec.fraccion * rec.capacidad, dias: [], bajo: [],
   }));
   let estres = 0;
   for (let d = 0; d < nDias; d++) {
     const usadas = Array(turnos.simultaneos).fill(0);
+    for (const q of campo) q.etc = q.etcs?.[d] ?? q.etc;
     for (const q of campo) { q.agua = Math.min(q.capacidad, q.agua + aporteLluvia(q.c, lluvia[d] ?? 0)); q.dias[d] = null; }
     const margen = (q) => (q.agua - q.minimo) / q.etc; // días hasta el mínimo
     for (const q of [...campo].sort((a, b) => margen(a) - margen(b))) {
@@ -88,6 +89,7 @@ function intentar(cuarteles, turnos, lluvia, nDias, anticipar) {
 /**
  * Reparte los riegos según los turnos { horasDia, simultaneos, inicio } y la lluvia esperada por día (mm).
  * Riega primero lo más urgente, y adelanta riegos solo si así menos cuarteles bajan del mínimo.
+ * Con rec.etcs (consumo de cada día según el pronóstico), usa ese valor en vez de rec.etc.
  * Devuelve, por cuartel: dias (riego o null) y bajo (días que termina bajo el mínimo).
  */
 export function planificar(cuarteles, turnos, lluvia, nDias) {
