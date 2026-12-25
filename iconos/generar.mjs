@@ -17,7 +17,7 @@ for (const n of [192, 512]) {
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
     let a = 0;
     for (let i = 0; i < 16; i++) a += gota((x + (i % 4 + .5) / 4) / n, (y + ((i >> 2) + .5) / 4) / n) / 16;
-    [0x17, 0x57, 0xac].forEach((v, i) => { px[y * (n * 3 + 1) + 1 + x * 3 + i] = Math.round(v + (255 - v) * a); });
+    [0x17, 0x47, 0x33].forEach((v, i) => { px[y * (n * 3 + 1) + 1 + x * 3 + i] = Math.round(v + (255 - v) * a); });
   }
   const cab = Buffer.alloc(13); cab.writeUInt32BE(n, 0); cab.writeUInt32BE(n, 4); cab[8] = 8; cab[9] = 2;
   writeFileSync(new URL(`icono-${n}.png`, import.meta.url), Buffer.concat([
