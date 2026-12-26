@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { espesores, balance, aplicar, recomendar, planificar, aporteLluvia } from '../js/riego.js';
+import { espesores, balance, aplicar, recomendar, planificar, aporteLluvia, usada } from '../js/riego.js';
+import { secar, acierto } from '../js/estimacion.js';
 import { CUARTELES, simular, DIA } from '../js/simulador.js';
 
 const c = { profundidades: [30, 60, 90], raiz: 100, cc: 30, pmp: 10, mojado: 50, agotamiento: 40, kc: 1, eficiencia: 90, precipitacion: 2, ha: 1 };
@@ -135,4 +136,24 @@ test('calendario: usa el consumo de cada día si hay pronóstico', () => {
   const rec = recomendar(c, { t: 0, humedad: [28, 28, 28] }, 5, 0);
   const d = (etcs) => planificar([{ c, rec: { ...rec, etcs } }], libre, [], 14)[0].dias.findIndex(Boolean);
   assert.ok(d(Array(14).fill(10)) < d(Array(14).fill(4)));
+});
+test('sin regar: baja cada día lo que consume el cultivo y nunca pasa la marchitez', () => {
+  const l = secar(c, [30, 30, 30], Array(40).fill({ eto: 5, lluvia: 0 }));
+  cerca(l[0].fraccion, 1); cerca(l[4].fraccion, .8); // 4 días x 5 mm de 100 mm
+  l.slice(1).forEach((d, i) => assert.ok(d.fraccion <= l[i].fraccion && d.humedad.every((h) => h >= c.pmp - 1e-9)));
+  assert.ok(secar(c, [20, 20, 20], [{ eto: 5, lluvia: 30 }])[1].fraccion > .5);
+});
+test('sin regar: cruza el mínimo el mismo día que anuncia la recomendación', () => {
+  for (const h of [23, 25, 28, 30]) {
+    const rec = recomendar(c, { t: 0, humedad: [h, h, h] }, 5, 0), cae = secar(c, [h, h, h], Array(14).fill({ eto: 5, lluvia: 0 })).findIndex((d) => d.fraccion < rec.umbral - 1e-9);
+    assert.equal(cae, Math.floor(rec.dias + 1e-9) + 1, `humedad ${h}`);
+  }
+});
+test('acierto: error promedio y tendencia en agua útil', () => {
+  const a = acierto(c, [{ t: 1, medida: 20, sensor: 24 }, { t: 1, medida: 20, sensor: 22 }, { t: 2, medida: 25, sensor: 23 }]);
+  assert.equal(a.veces, 2); cerca(a.error, .4 / 3); cerca(a.sesgo, .2 / 3); assert.equal(acierto(c, []).error, null);
+});
+test('agua usada: horas a milímetros y m3', () => {
+  const u = usada({ ...c, ha: 3 }, [{ horas: 4 }, { horas: 6 }]);
+  assert.equal(u.veces, 2); cerca(u.mm, 20); cerca(u.m3, 600);
 });
