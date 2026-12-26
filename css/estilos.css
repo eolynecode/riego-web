@@ -254,3 +254,6 @@ th, td { text-align: right; padding: .55rem .6rem; border-bottom: 1px solid var(
 }
 @media (max-width: 480px) { .estaca { margin: 0 .2rem; padding: .45rem .5rem; } main > .cab { flex-wrap: nowrap; } .cab .boton { padding: .5rem 1rem; } .demo { max-width: 6.5rem; font-size: .8125rem; text-align: right; line-height: 1.25; } .turnos li { gap: .5rem; } .turnos button { padding: .5rem 1rem; } .pares-lista li { grid-template-columns: 3.25rem 1fr; } .pares-lista li > span:last-child { grid-column: 2; text-align: left; } }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }
+
+/* Entre celular grande y tablet el dibujo conserva su proporción: si se ensancha, se corta y las capas no calzan con sus etiquetas */
+@media (min-width: 471px) and (max-width: 960px) { .hoyo { height: auto; aspect-ratio: 1.4; max-width: 35rem; margin-left: 0; margin-right: 0; } }
