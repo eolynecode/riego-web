@@ -1,6 +1,7 @@
-import { recomendar, planificar, LLUVIA_EFECTIVA } from './riego.js';
+import { recomendar, planificar, usada, LLUVIA_EFECTIVA } from './riego.js';
 import { SUELOS, CULTIVOS, RIEGOS } from './referencias.js';
-import { TACTO, humedadAlTacto } from './estimacion.js';
+import { TACTO, humedadAlTacto, secar, util, acierto } from './estimacion.js';
+import { corte, escena, pintar, altura } from './calicata.js';
 import { buscarLugar, cercano } from './clima.js';
 import * as datos from './datos.js';
 import { graficar } from './grafico.js';
@@ -39,6 +40,7 @@ async function cargar() {
   for (const c of campo.cuarteles) {
     c.rec = recomendar(c, c.ultima, campo.eto, campo.ahora);
     c.rec.etcs = campo.pronostico.map((d) => d.eto * c.kc);
+    c.seca = c.rec.estado === 'sin' ? null : secar(c, c.ultima.humedad, campo.pronostico.slice(0, DIAS_SECA));
     // Justo después de regar es normal que el suelo esté sobre su capacidad: no es una alerta.
     c.recien = c.riegos.some((r) => r.id && campo.ahora - (r.inicio + r.horas * HORA) < DIA);
     if (c.recien && c.rec.estado === 'exceso') c.rec.estado = 'bien';
@@ -61,7 +63,15 @@ function frase(c) {
   return c.recien ? `Recién regado. ${riego}` : c.rec.estado === 'exceso' ? `Muy húmedo. ${riego}` : riego;
 }
 const nivel = (c) => `<span class="nivel" aria-hidden="true"><i style="width:${c.rec.fraccion * 100}%"></i><u style="left:${c.rec.umbral * 100}%"></u></span>`;
-const botonRegado = (c) => `<button type="button" class="claro" data-regado="${c.id}" aria-label="Ya regué ${esc(c.nombre)}">Ya lo regué</button>`;
+const botonRegado = (c) => `<button type="button" data-regado="${c.id}" aria-label="Ya regué ${esc(c.nombre)}">Ya lo regué</button>`;
+/** Abre WhatsApp con el mensaje escrito. La persona elige a quién mandarlo y lo envía. */
+function whatsapp(texto, titulo, lineas, cs) {
+  const m = [`*${titulo}*`, ...lineas, ...(cs.some((c) => c.ejemplo) ? ['', 'Es una prueba con datos simulados: no regar.'] : [])].join('\n');
+  return `<a class="mandar" href="https://wa.me/?text=${esc(encodeURIComponent(m))}" target="_blank" rel="noopener">${texto}</a>`;
+}
+const lineaRiego = (c, d) => `${c.nombre}: ${turno(c.plan.dias[d])} (${horas(c.plan.dias[d].horas)})`;
+const riegosDel = (d) => campo.cuarteles.filter((c) => c.plan?.dias[d]).sort((a, b) => a.plan.dias[d].inicio - b.plan.dias[d].inicio);
+
 /** De dónde sale la estimación y cuándo conviene confirmarla en terreno. */
 const DIAS_CONFIANZA = 10;
 function respaldo(c) {
@@ -72,16 +82,13 @@ function respaldo(c) {
 const tema = (clave, titulo, resumen, cuerpo) => `<details class="tema" data-tema="${clave}"${abiertos.has(clave) ? ' open' : ''}><summary><h2>${titulo}</h2><small>${resumen}</small></summary><div class="cuerpo">${cuerpo}</div></details>`;
 
 /* ---------- Mi campo ---------- */
-/** Una ficha por cuartel: el color dice su estado y el relleno, cuánta agua queda. */
-function fichas() {
-  const n = campo.cuarteles.length;
-  return `<ul class="fichas" style="--cols:${n === 4 ? 2 : Math.min(3, n)}">${campo.cuarteles.map((c) => {
+/** El campo cortado: una estaca por cuartel, con el color de su estado, y debajo el agua de cada capa. */
+function terreno() {
+  const n = campo.cuarteles.length, porFila = PC.matches ? 6 : 3, cols = n <= porFila ? n : n === 4 ? 2 : PC.matches ? Math.ceil(n / Math.ceil(n / porFila)) : porFila;
+  return `<ul class="terreno" style="--cols:${cols}">${campo.cuarteles.map((c) => {
     const e = c.rec.estado, d = proximo(c), v = aspecto(c);
     const texto = e === 'sin' ? 'Sin señal' : d === 0 ? 'Regar hoy' : e === 'regar' ? 'Falta agua' : e === 'exceso' ? 'Muy húmedo' : d < 0 ? 'Bien' : `Regar ${cuando(d)}`;
-    return `<li><a href="#/cuartel/${c.id}" class="e-${v}">
-      ${e === 'sin' ? '' : `<svg class="agua" style="height:${num(Math.max(0, Math.min(1, c.rec.fraccion)) * 100)}%" viewBox="0 0 200 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 4Q25 0 50 4T100 4T150 4T200 4V100H0Z"/></svg>`}
-      <svg class="signo" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">${ESTADOS[v].icono}</svg>
-      <b>${esc(c.nombre)}</b><span>${texto}</span></a></li>`;
+    return `<li><a href="#/cuartel/${c.id}" class="e-${v}"><span class="estaca"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">${ESTADOS[v].icono}</svg><b>${esc(c.nombre)}</b><span>${texto}</span></span>${corte(c, e === 'sin' ? null : c.ultima.humedad, cols < 3 ? 720 / cols : 240)}</a></li>`;
   }).join('')}</ul>`;
 }
 
@@ -129,14 +136,13 @@ function verCuarteles() {
   const nombres = (cs) => cs.map((c) => esc(c.nombre)).join(', ');
   const titulo = hoy.length === 1 ? `Hoy toca regar ${esc(hoy[0].nombre)}` : hoy.length ? `Hoy toca regar ${hoy.length} cuarteles` : sinTurno.length ? 'Falta riego y hoy no hay turnos' : pendientes.length ? 'Hoy conviene esperar la lluvia' : 'Hoy no hay que regar';
   vista.innerHTML = `
-    <div class="panel inicio">
-      <div class="hoy"><h1>${titulo}</h1><p>${mayus(fecha(campo.ahora))}</p>
-        ${hoy.length ? `<ul class="turnos">${hoy.map((c) => `<li><a href="#/cuartel/${c.id}"><b>${hoy.length > 1 ? esc(c.nombre) : horas(c.plan.dias[0].horas)}</b><span>${turno(c.plan.dias[0])}</span></a>${botonRegado(c)}</li>`).join('')}</ul>`
-    : sig ? `<p class="grande">El próximo riego es ${cuando(proximo(sig))}, en ${esc(sig.nombre)}.</p>` : ''}
-        ${sinTurno.length ? `<p>Sin turno disponible: ${nombres(sinTurno)}. <a href="#/calendario">Cambiar los turnos</a></p>` : ''}
-      </div>
-      ${fichas()}
+    <div class="hoy"><div><h1>${titulo}</h1><p>${mayus(fecha(campo.ahora))}</p>
+        ${!hoy.length && sig ? `<p class="grande">El próximo riego es ${cuando(proximo(sig))}, en ${esc(sig.nombre)}.</p>` : ''}
+        ${sinTurno.length ? `<p>Sin turno disponible: ${nombres(sinTurno)}. <a href="#/calendario">Cambiar los turnos</a></p>` : ''}</div>
+      ${hoy.length ? `<div><ul class="turnos">${hoy.map((c) => `<li><a href="#/cuartel/${c.id}"><b>${hoy.length > 1 ? esc(c.nombre) : horas(c.plan.dias[0].horas)}</b><span>${turno(c.plan.dias[0])}</span></a>${botonRegado(c)}</li>`).join('')}</ul>${whatsapp('Mandar por WhatsApp', `Riego de hoy, ${fecha(campo.ahora)}`, hoy.map((c) => lineaRiego(c, 0)), hoy)}</div>` : ''}
     </div>
+    ${terreno()}
+    <p class="nota clave">Cada punto azul es agua que las raíces pueden usar, desde la superficie hasta 110 cm.</p>
     ${campo.lugar || !campo.cuarteles.some((c) => c.estimado) ? '' : FALTA_LUGAR}
     <div class="cab"><h2>Todos los cuarteles</h2><a class="boton sec" href="#/nuevo">Agregar cuartel</a></div>
     ${verTabla()}
@@ -167,18 +173,54 @@ function recomendacion(c) {
   return `<h1>${esc(c.nombre)}</h1><p class="grande">${titulo}</p>${nota ? `<p>${nota}</p>` : ''}
     <div class="medidor">${nivel(c)}<p><b>${num(r.fraccion * 100)} % de agua.</b> El mínimo es ${num(r.umbral * 100)} %.</p></div>
     ${prox ? `<dl class="cifras"><div><dt>Horario</dt><dd>${turno(prox)}</dd></div><div><dt>Agua total</dt><dd>${num(prox.m3)} m³</dd></div><div><dt>Lámina</dt><dd>${num(prox.bruta, 1)} mm</dd></div></dl>` : ''}
-    ${d === 0 ? botonRegado(c) : ''}`;
+    ${prox ? `<div class="botonera">${d === 0 ? botonRegado(c) : ''}${whatsapp('Mandar por WhatsApp', `Riego de ${c.nombre}`, [`${mayus(fecha(dentroDe(d)))}, ${turno(prox)}`, `Duración: ${horas(prox.horas)}`], [c])}</div>` : ''}`;
 }
 
+const DIAS_SECA = 10;
+/** La calicata digital y, debajo, "¿Y si no riego?". */
 function perfil(c) {
-  const h = c.ultima.humedad;
-  return `<figure class="perfil"><figcaption>Agua bajo la superficie</figcaption>
-    <div class="capas">${c.profundidades.map((p, i) => {
-      const f = Math.max(0, Math.min(1, (h[i] - c.pmp) / (c.cc - c.pmp)));
-      return `<div class="capa capa${i}"><i style="width:${f * 100}%"></i><b>${p} cm</b><span>${num(h[i], 1)} %</span></div>`;
-    }).join('')}</div>
-    <div class="escala"><span>Seco, ${num(c.pmp)} %</span><span>Lleno, ${num(c.cc)} %</span></div>
-    ${c.estimado ? `<p class="lectura">Estimado sin sensor. ${respaldo(c).texto}.</p>` : `<p class="lectura">Lectura de ${edad(c.rec.edadHoras)}</p>`}</figure>`;
+  const sin = c.rec.estado === 'sin', caida = sin ? -1 : c.seca.findIndex((d) => d.fraccion < c.rec.umbral);
+  return `<figure class="calicata"><div class="hoyo${sin ? ' mudo' : ''}">${escena(c)}<i class="regla"></i>
+      <ul class="marcas">${c.profundidades.map((p, i) => `<li style="top:${altura(p)}%"><span>${p} cm</span>${sin ? '' : `<b data-valor="${i}"></b>`}</li>`).join('')}</ul></div>
+    <figcaption class="nota">${sin ? 'El dibujo volverá a mostrar el agua cuando llegue una lectura.' : `<span class="clave">Agua que queda en cada capa. 100 % es suelo lleno. ${c.estimado ? `Estimado sin sensor. ${respaldo(c).texto}.` : `Lectura de ${edad(c.rec.edadHoras)}.`}</span>`}</figcaption></figure>
+    ${sin ? '' : `<div class="sequia"><h2>¿Y si no riego?</h2>
+      <p>${caida < 0 ? `El agua sigue sobre el mínimo los próximos ${DIAS_SECA} días.` : caida === 0 ? 'Ya está bajo el mínimo: cada día sin riego, la planta sufre más.' : `Baja del mínimo ${caida === 1 ? 'mañana' : `en ${caida} días, el ${fecha(dentroDe(caida))}`}.`}</p>
+      <div class="corre"><input type="range" data-dias min="0" max="${DIAS_SECA}" step="1" value="0" aria-label="Días sin regar" style="--corte:${caida < 0 ? 100 : caida / DIAS_SECA * 100}%"><button type="button" class="sec" data-ver>Ver secarse</button>
+      <div class="extremos" aria-hidden="true"><span>Hoy</span><span>En ${DIAS_SECA} días</span></div></div>
+      <p class="dia" data-dia></p></div>`}`;
+}
+/** Muestra el suelo tal como quedaría después de esos días sin riego. */
+function verDia(c, dias) {
+  const caja = vista.querySelector('.hoyo'), f = c.seca[dias], mm = dias ? campo.lluvia[dias - 1] : 0, barra = vista.querySelector('[data-dias]');
+  pintar(caja, c, f.humedad);
+  caja.classList.toggle('llueve', mm > 0);
+  caja.querySelectorAll('[data-valor]').forEach((b, i) => { b.textContent = `${num(util(c, f.humedad[i]) * 100)} %`; });
+  const bajo = f.fraccion < c.rec.umbral, texto = `${dias ? `${mayus(cuando(dias))}, ${fecha(dentroDe(dias), { weekday: 'long', day: 'numeric' })}` : 'Hoy'}: ${dias ? 'quedaría' : 'queda'} ${num(f.fraccion * 100)} % de agua${bajo ? `, bajo el mínimo de ${num(c.rec.umbral * 100)} %` : ''}.${mm ? ` Cuenta ${num(mm, 1)} mm de lluvia esperada.` : ''}`;
+  vista.querySelector('[data-dia]').textContent = texto;
+  barra.value = dias; barra.setAttribute('aria-valuetext', texto);
+}
+let pase;
+function verSecarse(c) {
+  clearInterval(pase);
+  const barra = vista.querySelector('[data-dias]');
+  let d = 0; verDia(c, 0);
+  pase = setInterval(() => { if (!barra.isConnected || d >= DIAS_SECA) return clearInterval(pase); verDia(c, ++d); }, 550);
+}
+
+/** "¿Qué tan bien le acertamos?", en palabras. */
+function resumenAcierto(c) {
+  const a = acierto(c, c.calicatas);
+  if (!a.medidas) return '';
+  const tendencia = a.veces < 3 || Math.abs(a.sesgo) < .05 ? '' : a.sesgo > 0 ? ' Suele marcar más agua de la que hay.' : ' Suele marcar menos agua de la que hay.';
+  return `<b>La app se equivocó en ${num(a.error * 100)} puntos de 100, en promedio.</b>${tendencia} ${a.veces < 3 ? `Con ${a.veces === 1 ? 'una calicata' : 'dos calicatas'} todavía es poco para confiar en este número.` : `Son ${a.veces} calicatas.`}`;
+}
+const LEYENDA_PAR = '<p class="leyenda-par"><span><i></i>Lo que había en terreno</span><span><u></u>Lo que decía la app</span></p>';
+function comparaciones(c) {
+  const fechas = [...new Set(c.calicatas.map((k) => k.t))].slice(0, 4);
+  return `<p class="acierto">${resumenAcierto(c)}</p>${LEYENDA_PAR}<div class="pares-lista">${fechas.map((t) => `<h3>${mayus(fecha(t, corta))}</h3><ul>${c.calicatas.filter((k) => k.t === t).sort((a, b) => a.prof - b.prof).map((k) => {
+    const real = util(c, k.medida) * 100, app = util(c, k.sensor) * 100;
+    return `<li><span>${k.prof} cm</span><span class="par" aria-hidden="true"><i style="left:${real}%"></i><u style="left:${app}%"></u></span><span>Terreno ${num(real)} %, app ${num(app)} %</span></li>`;
+  }).join('')}</ul>`).join('')}</div>`;
 }
 
 const CAMPOS = {
@@ -232,7 +274,6 @@ function verNuevo() {
     <section class="angosta">${campo.lugar ? '' : '<h2>Datos del cuartel</h2>'}${formulario({ nombre: `Cuartel ${campo.cuarteles.length + 1}` }, 'Agregar cuartel', true)}</section>`;
 }
 
-const comparar = (c) => c.estimado ? 'estimado' : 'sensor';
 /** Sin sensor se responde al tacto, por profundidad; quien tenga un medidor puede escribir el valor. */
 function calicata(c) {
   if (c.rec.estado === 'sin') return '<p>Se necesita una lectura reciente del sensor para comparar.</p>';
@@ -257,7 +298,7 @@ function verCuartel(id) {
   const ultimo = c.riegos[0], cal = c.calicatas[0];
   vista.innerHTML = `
     <div class="cab arriba"><a class="volver" href="#/">Mi campo</a><div class="acciones solo-pc"><a class="boton sec" href="#/editar/${c.id}">Editar datos</a><button type="button" class="sec peligro" data-borrar="${c.id}">Borrar</button></div></div>
-    <div class="panel ficha"><div class="reco">${recomendacion(c)}</div>${perfil(c)}</div>
+    <div class="ficha"><div class="reco">${recomendacion(c)}</div>${perfil(c)}</div>
     ${c.estimado && !campo.lugar ? FALTA_LUGAR : ''}
     ${c.estimado && respaldo(c).dudoso ? `<div class="alerta separa"><p><b>Conviene confirmar con una calicata.</b> Van ${respaldo(c).dias} días sin comparar la estimación con el terreno.</p><button type="button" class="sec" data-abrir="calicatas">Anotar calicata</button></div>` : ''}
     <div class="temas detalle"><div class="col">
@@ -279,9 +320,10 @@ function verCuartel(id) {
       <ul class="simple">${c.riegos.slice(0, 5).map((r) => `<li><span>${mayus(fecha(r.inicio, { weekday: 'short', ...corta }))}</span><span>${horas(r.horas)}${r.id ? ` <button type="button" class="enlace" data-quitar="${esc(r.id)}">Eliminar</button>` : ''}</span></li>`).join('')}</ul>`)}
     ${tema('calicatas', 'Calicatas', cal ? `Última: ${fecha(cal.t, { day: 'numeric', month: 'long' })}` : c.estimado ? 'Confirme la estimación en terreno' : 'Compare el sensor con el terreno', `
       ${calicata(c)}
-      ${c.calicatas.length ? `<ul class="simple">${c.calicatas.slice(0, 6).map((k) => `<li><span>${mayus(fecha(k.t, corta))}, ${k.prof} cm</span><span>Terreno ${num(k.medida, 1)} %, ${comparar(c)} ${num(k.sensor, 1)} %</span></li>`).join('')}</ul>` : ''}`)}
+      ${c.calicatas.length ? comparaciones(c) : ''}`)}
     </div>
     </div>`;
+  if (c.seca) verDia(c, 0);
   dibujar(c);
 }
 
@@ -327,9 +369,11 @@ function verCalendario() {
     const i = desde + k, r = con.filter((c) => c.plan.dias[i]).sort((a, b) => a.plan.dias[i].inicio - b.plan.dias[i].inicio), mm = campo.lluvia[i];
     return r.length || mm ? `<li><h2>${i < 2 ? mayus(cuando(i)) : mayus(fecha(fechaDe, { weekday: 'long', day: 'numeric' }))}</h2><ul>${mm ? `<li class="llueve">Lluvia esperada: ${num(mm, 1)} mm</li>` : ''}${r.map((c) => `<li><a href="#/cuartel/${c.id}"><b>${esc(c.nombre)}</b><span>${turno(c.plan.dias[i])}</span></a><span>${horas(c.plan.dias[i].horas)}</span></li>`).join('')}</ul></li>` : '';
   }).join('');
+  const semana = dias.slice(0, 7).flatMap((f, d) => riegosDel(d).length ? ['', mayus(fecha(f, { weekday: 'long', day: 'numeric' })), ...riegosDel(d).map((c) => lineaRiego(c, d))] : []);
   vista.innerHTML = `<h1>Calendario</h1>
     <p class="bajada">${total.length} riegos en los próximos ${DIAS_PLAN} días, con ${num(total.reduce((a, r) => a + r.m3, 0))}&nbsp;m³ de agua.</p>
     ${bajos.length ? `<div class="alerta"><p><b>Los turnos no alcanzan para todos.</b> Quedarían con poca agua: ${bajos.map((c) => `${esc(c.nombre)} (${c.plan.bajo[0] ? `desde el ${fecha(dias[c.plan.bajo[0]], { weekday: 'long', day: 'numeric' })}` : 'desde hoy'})`).join(', ')}.</p><button type="button" class="sec" data-abrir="turnos">Cambiar los turnos</button></div>` : ''}
+    ${semana.length ? `<p>${whatsapp('Mandar la semana por WhatsApp', 'Riegos de los próximos 7 días', semana, con)}</p>` : ''}
     <div class="desliza cal-ancho"><table class="cal"><thead><tr><th>Cuartel</th>${dias.map((d, i) => `<th${i ? '' : ' class="es-hoy"'}>${i ? fecha(d, { weekday: 'short' }) : 'Hoy'}<b>${d.getDate()}</b></th>`).join('')}</tr></thead>
       <tbody>${con.map((c) => `<tr><th><a href="#/cuartel/${c.id}">${esc(c.nombre)}</a></th>${dias.map((_, d) => celda(c, d)).join('')}</tr>`).join('')}
       ${campo.lluvia.some(Boolean) ? `<tr><th>Lluvia esperada</th>${campo.lluvia.map((mm) => `<td>${mm ? `${num(mm)} mm` : ''}</td>`).join('')}</tr>` : ''}</tbody></table></div>
@@ -351,6 +395,28 @@ function verCalendario() {
       <p class="nota">${campo.lugar ? 'La lluvia de la zona ya se considera sola. Lo que anote aquí la reemplaza ese día; ponga 0 si no llovió.' : 'Una fecha futura cuenta como lluvia esperada.'} Se aprovecha el ${num(LLUVIA_EFECTIVA * 100)} %, y solo donde moja el equipo.</p>
       ${campo.lluvias.length ? `<ul class="simple">${campo.lluvias.map((l) => { const vencida = l.tipo === 'esperada' && l.dia <= hoy; return `<li><span>${mayus(fechaDia(l.dia, { weekday: 'short', day: 'numeric', month: 'short' }))}, ${num(l.mm, 1)} mm<small>${l.tipo === 'caida' ? 'Caída' : l.dia < hoy ? 'Esperada, ¿cayó?' : 'Esperada'}</small></span><span>${vencida ? `<button type="button" class="enlace" data-confirmar="${esc(l.id)}">Sí cayó</button>` : ''}<button type="button" class="enlace" data-lluvia="${esc(l.id)}">Eliminar</button></span></li>`; }).join('')}</ul>` : ''}`)}
     </div>`;
+}
+
+/* ---------- Resumen: agua usada y aciertos ---------- */
+let mes = '';
+function verResumen() {
+  if (!campo.cuarteles.length) { vista.innerHTML = `<h1>Resumen</h1><div class="separa">${SIN_CUARTELES}</div>`; return; }
+  const de = (t) => datos.claveDia(t).slice(0, 7), actual = de(campo.ahora), nombre = (m) => fecha(`${m}-15T12:00:00`, { month: 'long' });
+  const meses = [...new Set([actual, ...campo.cuarteles.flatMap((c) => c.riegos.map((r) => de(r.inicio)))])].sort().slice(-6);
+  if (!meses.includes(mes)) mes = actual;
+  const usos = campo.cuarteles.map((c) => ({ c, ...usada(c, c.riegos.filter((r) => de(r.inicio) === mes)) })).sort((a, b) => b.m3 - a.m3), mayor = Math.max(1, ...usos.map((u) => u.m3));
+  const primero = Math.min(...campo.cuarteles.map((c) => c.lecturas[0].t)), parcial = de(primero) === mes && new Date(primero).getDate() > 1;
+  const con = campo.cuarteles.filter((c) => c.calicatas.length);
+  vista.innerHTML = `<h1>Resumen</h1><div class="temas pares"><section><h2>Agua usada</h2>
+      <div class="rangos" role="group" aria-label="Mes">${meses.map((m) => boton('mes', m, mayus(nombre(m)), m === mes)).join('')}</div>
+      <p class="total">${num(usos.reduce((a, u) => a + u.m3, 0))} m³</p>
+      <p class="bajada">En ${nombre(mes)}${mes === actual ? ', hasta hoy' : ''}${parcial ? `. Hay registros desde el ${fecha(primero, { day: 'numeric', month: 'long' })}` : ''}.</p>
+      <ul class="usos">${usos.map(({ c, veces, horas: h, mm, m3 }) => `<li><a href="#/cuartel/${c.id}">${esc(c.nombre)}</a><span class="tubo" style="width:${m3 / mayor * 100}%" aria-hidden="true"></span><strong>${num(m3)} m³</strong><small>${veces ? `${veces} ${veces === 1 ? 'riego' : 'riegos'}, ${horas(h)}, ${num(mm)} mm` : 'Sin riegos anotados'}</small></li>`).join('')}</ul>
+      <p class="nota">Se calcula con las horas de cada riego y la precipitación del equipo; no viene de un medidor. Para comparar cuarteles de distinto tamaño, mire los milímetros.</p></section>
+    <section><h2>¿Qué tan bien le acertamos?</h2>
+      <p>Cada calicata muestra si la app decía la verdad. ${con.length ? 'Mientras más anote, más se puede confiar.' : 'Todavía no hay ninguna anotada.'}</p>
+      ${con.length ? `<ul class="simple">${con.map((c) => `<li><span><a href="#/cuartel/${c.id}">${esc(c.nombre)}</a><small>${resumenAcierto(c)}</small></span></li>`).join('')}</ul>` : `<p>Elija un cuartel, haga un hoyo y anote cómo está la tierra. Aquí verá la diferencia con lo que decía la app.</p><a class="boton sec" href="#/cuartel/${campo.cuarteles.find((c) => c.rec.estado !== 'sin')?.id ?? campo.cuarteles[0].id}">Anotar una calicata</a>`}
+      ${con.some((c) => c.ejemplo) ? '<p class="nota">En los cuarteles de ejemplo el sensor es simulado: su acierto no dice nada de un campo real.</p>' : ''}</section></div>`;
 }
 
 /* ---------- Sensores y ajustes ---------- */
@@ -405,7 +471,7 @@ const ruta = () => location.hash.replace(/^#\/?/, '').split('/');
 async function mostrar() {
   await cargar();
   const [p, id] = ruta();
-  ({ '': verCuarteles, cuartel: () => verCuartel(id), editar: () => verEditar(id), nuevo: verNuevo, calendario: verCalendario, sensores: verSensores, ajustes: verAjustes }[p] ?? verNada)();
+  ({ '': verCuarteles, cuartel: () => verCuartel(id), editar: () => verEditar(id), nuevo: verNuevo, calendario: verCalendario, resumen: verResumen, sensores: verSensores, ajustes: verAjustes }[p] ?? verNada)();
   document.querySelectorAll('.barra nav a').forEach((a) => {
     const q = a.hash.slice(2);
     if (q === (['cuartel', 'nuevo', 'editar'].includes(p) ? '' : p)) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
@@ -497,6 +563,8 @@ vista.addEventListener('click', async (e) => {
     vista.querySelector('.cuarteles thead tr').innerHTML = cabecera(); vista.querySelector('.cuarteles tbody').innerHTML = filas();
     vista.querySelector(`[data-orden=${tabla.orden}]`).focus();
   }
+  if (b.dataset.mes) { mes = b.dataset.mes; verResumen(); vista.querySelector(`[data-mes="${mes}"]`).focus(); }
+  if ('ver' in b.dataset) verSecarse(c);
   if (b.dataset.regado) await regado(b.dataset.regado, campo.cuarteles.find((x) => x.id === b.dataset.regado).plan.dias[0].horas);
   if (b.dataset.abrir) {
     const d = vista.querySelector(`[data-tema=${b.dataset.abrir}]`);
@@ -522,6 +590,7 @@ vista.addEventListener('click', async (e) => {
   if ('reiniciar' in b.dataset && confirm('¿Borrar todo lo guardado en este dispositivo, incluidos sus cuarteles, y volver al campo de ejemplo?')) await terminar(await datos.reiniciar(), 'Demostración reiniciada.');
 });
 vista.addEventListener('input', (e) => {
+  if ('dias' in e.target.dataset) { clearInterval(pase); return verDia(campo.cuarteles.find((x) => x.id === ruta()[1]), +e.target.value); }
   if ('buscar' in e.target.dataset) tabla.texto = e.target.value; else if ('estado' in e.target.dataset) tabla.estado = e.target.value; else return;
   vista.querySelector('.cuarteles tbody').innerHTML = filas();
 });
@@ -532,6 +601,7 @@ vista.addEventListener('toggle', (e) => {
   if (k === 'historial' && e.target.open) dibujar(campo.cuarteles.find((x) => x.id === ruta()[1]));
 }, true);
 vista.addEventListener('invalid', (e) => { const d = e.target.closest('details:not([open])'); if (d) d.open = true; }, true);
+PC.addEventListener('change', () => { if (!ruta()[0]) mostrar(); }); // otra cantidad de estacas por fila
 let ancho = innerWidth, espera;
 addEventListener('resize', () => {
   if (innerWidth === ancho) return; ancho = innerWidth;

@@ -32,6 +32,12 @@ export function aplicar(c, neta) {
   return { neta, bruta, horas: bruta / c.precipitacion, m3: bruta * 10 * c.ha };
 }
 
+/** Agua que salió del equipo en un conjunto de riegos. */
+export function usada(c, riegos) {
+  const horas = riegos.reduce((a, r) => a + r.horas, 0), mm = horas * c.precipitacion;
+  return { veces: riegos.length, horas, mm, m3: mm * 10 * c.ha };
+}
+
 /**
  * Estado y recomendación.
  * regar: queda menos de 1 día sobre el umbral · pronto: menos de 3 días
