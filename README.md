@@ -16,6 +16,7 @@ No tiene dependencias ni paso de compilación. Para instalarla en un teléfono d
 |---|---|
 | `js/riego.js` | Cálculo de riego: agua útil, estado, horas, m³ y calendario |
 | `js/estimacion.js` | Agua del suelo sin sensores: clima, riegos y calicatas |
+| `js/calicata.js` | Dibujo del suelo cortado: capas, poros con agua y raíces |
 | `js/clima.js` | Clima por hora y búsqueda de lugares (Open-Meteo) |
 | `js/datos.js` | Única puerta de datos. Aquí se conecta el servidor real |
 | `js/referencias.js` | Valores iniciales de suelos, cultivos y sistemas de riego |
@@ -50,6 +51,14 @@ No considera salinidad, pedregosidad ni el caudal máximo del sistema: "cuartele
 - A los 10 días sin comparar con el terreno, la app sugiere una calicata. Es un plazo de partida, sin validar
 
 El clima viene de [Open-Meteo](https://open-meteo.com/) (CC BY 4.0). Su plan gratuito es **solo para uso no comercial**: para vender el producto hay que contratar un plan o cambiar de servicio.
+
+## Calicata digital y resumen
+
+- Cada poro azul es agua útil: con 50 % de agua, la mitad de los poros de esa capa está azul. El dibujo es una ayuda visual, no una imagen del suelo real
+- "¿Y si no riego?" avanza hasta 10 días solo con el consumo del cultivo y la lluvia esperada, con las mismas reglas de la estimación
+- "¿Qué tan bien le acertamos?" compara cada calicata con lo que decía la app justo antes, en puntos de agua útil. Al tacto, la calicata también tiene su propio margen de error
+- Agua usada (m³) = horas anotadas × precipitación del equipo × 10 × hectáreas. No viene de un medidor
+- "Mandar por WhatsApp" solo abre WhatsApp con el texto escrito; la persona elige el destinatario y lo envía
 
 ## Mensaje propuesto para los nodos
 

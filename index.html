@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Telemetría de riego</title>
 <meta name="description" content="Humedad del suelo y calendario de riego por cuartel.">
-<meta name="theme-color" content="#f1f5ee" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0e1511" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#eff4f1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#11161a" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-title" content="Riego">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="iconos/icono-192.png">
@@ -16,11 +16,12 @@
 </head>
 <body>
 <header class="barra">
-  <a class="marca" href="#/"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9"/><path d="M16 6.5c-4 5-6 8-6 11.3a6 6 0 0 0 12 0c0-3.3-2-6.3-6-11.3z"/></svg>Telemetría de riego</a>
+  <a class="marca" href="#/"><svg viewBox="0 0 32 32" aria-hidden="true"><path class="cielo" d="M0 0h32v32H0z"/><path class="t1" d="M0 11h32v21H0z"/><path class="t2" d="M0 21q8-2 16 0t16 0v11H0z"/><path class="gota" d="M16 5c-4 5.5-6 8.5-6 12a6 6 0 0 0 12 0c0-3.5-2-6.5-6-12z"/></svg>Telemetría de riego</a>
   <span class="demo"><span id="red" hidden>Sin conexión. </span><span id="demo">Demo con datos simulados</span></span>
   <nav aria-label="Principal">
     <a href="#/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l6-3 6 3 6-3v13l-6 3-6-3-6 3zM9 4v13M15 7v13"/></svg>Mi campo</a>
     <a href="#/calendario"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Calendario</a>
+    <a href="#/resumen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20.5h16M6.5 17v-5M12 17V5M17.5 17V9"/></svg>Resumen</a>
     <a href="#/sensores"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 13v8M8.5 15.5a5 5 0 1 1 7 0M5.6 18.4a9 9 0 1 1 12.8 0"/><circle cx="12" cy="12" r="1.3"/></svg>Sensores</a>
     <a href="#/ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.8"/><circle cx="8" cy="17" r="2.8"/></svg>Ajustes</a>
   </nav>
